@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Signage Cloud Platform | Centralni CMS</title>
+  <title>Signage Cloud CMS | Centralni nadzor TV zaslonov</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
@@ -17,7 +17,7 @@
   <header class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow">
     <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow">
+        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow text-lg">
           📺
         </div>
         <div>
@@ -33,99 +33,103 @@
     </div>
   </header>
 
-  <!-- Main Grid -->
-  <main class="max-w-7xl mx-auto px-4 py-8 w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8">
+  <!-- Glavni prostor: Grid 12 stolpcev -->
+  <main class="max-w-7xl mx-auto px-4 py-8 w-full flex-1">
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
-    <!-- LEVI STOLPEC: Zasloni (4 cols) -->
-    <div class="lg:col-span-4 space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h2 class="font-bold text-slate-800 text-sm">Zasloni v trgovini</h2>
-          <button onclick="promptNewScreen()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-sm transition">
-            + Nov TV
-          </button>
-        </div>
-        <div id="screenNavList" class="divide-y divide-slate-100 max-h-[520px] overflow-y-auto custom-scroll">
-          <!-- Dinamično naloženi zasloni -->
+      <!-- LEVI STOLPEC: Seznam zaslonov (4 stolpci) -->
+      <div class="lg:col-span-4 w-full">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h2 class="font-bold text-slate-800 text-sm">Zasloni v trgovini</h2>
+            <button onclick="promptNewScreen()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-2.5 py-1.5 rounded-lg shadow-sm transition">
+              + Nov TV
+            </button>
+          </div>
+          <div id="screenNavList" class="divide-y divide-slate-100 max-h-[580px] overflow-y-auto custom-scroll">
+            <!-- Dinamični zasloni -->
+          </div>
         </div>
       </div>
 
-      
+      <!-- DESNI STOLPEC: Urejanje izbranega zaslona (8 stolpcev) -->
+      <div class="lg:col-span-8 w-full space-y-6">
 
-    <!-- DESNI STOLPEC: Urejanje izbranega TV (8 cols) -->
-    <div class="lg:col-span-8 space-y-6">
-
-      <!-- Header izbranega TV -->
-      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
+        <!-- Glava izbranega TV -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="activeScreenTitle" class="text-xl font-bold text-slate-900">Nalaganje...</h3>
+              <span id="activeScreenBadge" class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded">ID</span>
+            </div>
+            <p class="text-xs text-slate-500 mt-1">
+              Povezava za ta TV: <code id="activeScreenUrlDisplay" class="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">/player.html?screen=...</code>
+            </p>
+          </div>
           <div class="flex items-center gap-2">
-            <h3 id="activeScreenTitle" class="text-xl font-bold text-slate-900">Nalaganje...</h3>
-            <span id="activeScreenBadge" class="bg-blue-100 text-blue-700 text-xs font-semibold px-2 py-0.5 rounded">ID</span>
+            <button onclick="copyTvUrl()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 transition">
+              Kopiraj URL za TV
+            </button>
+            <button onclick="openTvPlayerPreview()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
+              Odpri predvajalnik
+            </button>
           </div>
-          <p class="text-xs text-slate-500 mt-1">
-            Povezava za ta TV: <code id="activeScreenUrlDisplay" class="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">/player.html?screen=...</code>
-          </p>
         </div>
-        <div class="flex items-center gap-2">
-          <button onclick="copyTvUrl()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 transition">
-            Kopiraj URL za TV
-          </button>
-          <button onclick="openTvPlayerPreview()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold px-3.5 py-2 rounded-lg shadow-sm transition flex items-center gap-1.5">
-            Odpri predvajalnik
-          </button>
+
+        <!-- Nalaganje nove vsebine -->
+        <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Naloži novo vsebino neposredno na ta TV</h4>
+
+          <form id="uploadForm" onsubmit="handleUploadSubmit(event)" class="space-y-4">
+            <!-- Dropzone -->
+            <div class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/50 transition" onclick="document.getElementById('fileInput').click()">
+              <input type="file" id="fileInput" name="mediaFile" accept="image/jpeg,image/png,video/mp4" class="hidden" onchange="previewSelectedFile(event)" required>
+              <div id="dropzoneContent">
+                <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-10 w-10 text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+                </svg>
+                <div class="text-sm font-semibold text-slate-700">Klikni ali povleci sliko ali MP4 video sem</div>
+                <div class="text-xs text-slate-400 mt-1">Podpira JPG, PNG, MP4 (Full HD 1080p ali 4K)</div>
+              </div>
+              <div id="selectedFileInfo" class="hidden text-sm font-semibold text-blue-600 flex items-center justify-center gap-2">
+                <span id="selectedFileName"></span>
+                <span class="text-xs text-slate-400 underline">(klikni za zamenjavo)</span>
+              </div>
+            </div>
+
+            <!-- Nastavitev trajanja in gumb z merilnikom -->
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
+              <div class="sm:col-span-8">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Trajanje prikaza na TV-ju (sekunde)</label>
+                <input type="number" id="uploadDuration" value="7" min="0" max="300" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <span class="text-[11px] text-slate-400 block mt-1">* Za video pusti 0, da se predvaja celoten posnetek do konca.</span>
+              </div>
+              <div class="sm:col-span-4">
+                <div id="uploadProgressContainer" class="hidden w-full bg-slate-200 rounded-full h-2.5 mb-2 overflow-hidden">
+                  <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+                <div id="uploadProgressText" class="hidden text-xs text-blue-600 font-semibold text-center mb-1">0% naloženo</div>
+                <button type="submit" id="btnUploadSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
+                  <span>Naloži na TV</span>
+                </button>
+              </div>
+            </div>
+          </form>
         </div>
-      </div>
 
-      <!-- NALAGANJE NOVE VSEBINE PREK BRSKALNIKA -->
-      <div class="bg-white p-6 rounded-xl border border-slate-200 shadow-sm">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-4">Naloži novo vsebino neposredno na ta TV</h4>
-
-        <form id="uploadForm" onsubmit="handleUploadSubmit(event)" class="space-y-4">
-          <div class="border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-xl p-6 text-center cursor-pointer bg-slate-50 hover:bg-blue-50/50 transition" onclick="document.getElementById('fileInput').click()">
-            <input type="file" id="fileInput" name="mediaFile" accept="image/jpeg,image/png,video/mp4" class="hidden" onchange="previewSelectedFile(event)" required>
-            <div id="dropzoneContent">
-              <svg xmlns="http://www.w3.org/2000/svg" class="mx-auto h-10 w-10 text-slate-400 mb-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-              </svg>
-              <div class="text-sm font-semibold text-slate-700">Klikni ali povleci sliko ali MP4 video sem</div>
-              <div class="text-xs text-slate-400 mt-1">Podpira JPG, PNG, MP4 (Full HD 1080p ali 4K)</div>
-            </div>
-            <div id="selectedFileInfo" class="hidden text-sm font-semibold text-blue-600 flex items-center justify-center gap-2">
-              <span id="selectedFileName"></span>
-              <span class="text-xs text-slate-400">(klikni za zamenjavo)</span>
-            </div>
+        <!-- Seznam aktivnih vsebin v zanki -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+          <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+              Aktivna vsebina v zanki (<span id="itemsCountBadge">0</span>)
+            </h4>
+            <span class="text-xs text-slate-400">Predvajanje po vrstnem redu od zgoraj navzdol</span>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-            <div class="sm:col-span-8">
-              <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Trajanje prikaza na TV-ju (sekunde)</label>
-              <input type="number" id="uploadDuration" value="7" min="0" max="300" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-              <span class="text-[11px] text-slate-400 block mt-1">* Za video pusti 0, da se predvaja celoten posnetek do konca.</span>
-            </div>
-            <div class="sm:col-span-4">
-              <div id="uploadProgressContainer" class="hidden w-full bg-slate-200 rounded-full h-2.5 mb-2 overflow-hidden">
-            <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+          <div id="itemsListContainer" class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto custom-scroll">
+            <!-- Dinamični elementi -->
           </div>
-          <div id="uploadProgressText" class="hidden text-xs text-blue-600 font-semibold text-center mb-2">0% naloženo</div>
-          <button type="submit" id="btnUploadSubmit"  class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
-                <span>Naloži na TV</span>
-              </button>
-            </div>
-          </div>
-        </form>
-      </div>
+        </div>
 
-      <!-- Seznam aktivnih vsebin v zanki -->
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
-          <h4 class="font-bold text-slate-800 text-sm flex items-center gap-2">
-            Aktivna vsebina v zanki (<span id="itemsCountBadge">0</span>)
-          </h4>
-          <span class="text-xs text-slate-400">Predvajanje po vrstnem redu od zgoraj navzdol</span>
-        </div>
-        <div id="itemsListContainer" class="divide-y divide-slate-100 max-h-[400px] overflow-y-auto custom-scroll">
-          <!-- Elementi zanke -->
-        </div>
       </div>
 
     </div>
@@ -317,7 +321,7 @@
         btn.innerText = 'Naloži na TV';
         progContainer.classList.add('hidden');
         progText.classList.add('hidden');
-        alert('Prišlo je do omrežne napake. Če je video zelo velik, poskusi z manjšim ali preveri povezavo.');
+        alert('Omrežna napaka pri nalaganju. Preveri povezavo ali velikost datoteke.');
       };
 
       xhr.send(formData);
