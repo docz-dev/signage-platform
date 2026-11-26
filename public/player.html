@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>TV Player</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+    html, body { width: 100%; height: 100%; background: #000; overflow: hidden; cursor: none; }
+    #stage { position: relative; width: 100vw; height: 100vh; overflow: hidden; background: #000; }
+    .slide-layer {
+      position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      opacity: 0; transition: opacity 0.8s ease-in-out; will-change: opacity;
+      background: #000; display: flex; align-items: center; justify-content: center;
+    }
+    .slide-layer.active { opacity: 1; z-index: 2; }
+    .slide-layer.previous { opacity: 0; z-index: 1; }
+    .slide-layer img, .slide-layer video { width: 100%; height: 100%; object-fit: contain; }
+    #hud {
+      position: absolute; bottom: 12px; left: 12px; padding: 6px 12px;
+      background: rgba(0,0,0,0.7); color: #fff; font-size: 11px; font-family: monospace;
+      border-radius: 4px; z-index: 999; display: none;
+    }
+    #fallback {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+      color: #444; font-family: sans-serif; font-size: 20px; display: none; text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <div id="layer-a" class="slide-layer"></div>
+    <div id="layer-b" class="slide-layer"></div>
+    <div id="fallback">Čakam na vsebino s strežnika...</div>
+    <div id="hud"></div>
+  </div>
+
+  <script>
+    (function() {
+      const urlParams = new URLSearchParams(window.location.search);
+      const screenId = urlParams.get('screen') || 'vhod';
+      const isDebug = urlParams.get('debug') === '1';
+
+      const layerA = document.getElementById('layer-a');
+      const layerB = document.getElementById('layer-b');
+      const hud = document.getElementById('hud');
+      const fallback = document.getElementById('fallback');
+      if (isDebug) hud.style.display = 'block';
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'd' || e.key === 'D') {
+          hud.style.display = hud.style.display === 'none' ? 'block' : 'none';
+        }
+      });
+
+      let currentPlaylist = [];
+      let lastPlaylistHash = "";
+      let currentIndex = -1;
+      let activeLayer = layerA;
+      let playbackTimer = null;
+      let checkTimer = null;
+      let checkIntervalSec = 15;
+
+      function log(msg) {
+        if (hud) hud.innerText = `[${new Date().toLocaleTimeString()}] TV: ${screenId} | ${msg}`;
+        console.log(`[TV-Player] ${msg}`);
+      }
+
+      async function fetchPlaylist() {
+        try {
+          const res = await fetch(`/api/playlist/${screenId}?t=${Date.now()}`);
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+
+          const items = data.items || [];
+          const hash = JSON.stringify(items);
+
+          if (hash !== lastPlaylistHash) {
+            log(`Posodobitev vsebin (${items.length} elementov)`);
+            lastPlaylistHash = hash;
+            currentPlaylist = items;
+
+            if (currentPlaylist.length === 0) {
+              fallback.style.display = 'block';
+              fallback.innerText = `Zaslon "${data.screenName || screenId}" je pripravljen. Naložite prvo vsebino v CMS.`;
+            } else {
+              fallback.style.display = 'none';
+              if (currentIndex === -1 || currentIndex >= currentPlaylist.length) {
+                currentIndex = 0;
+                playCurrent();
+              }
+            }
+          }
+        } catch (err) {
+          log(`Napaka povezave s strežnikom: ${err.message}`);
+          if (currentPlaylist.length === 0) {
+            fallback.style.display = 'block';
+            fallback.innerText = 'Povezujem se s strežnikom...';
+          }
+        }
+      }
+
+      function playNext() {
+        if (currentPlaylist.length === 0) return;
+        currentIndex = (currentIndex + 1) % currentPlaylist.length;
+        playCurrent();
+      }
+
+      function playCurrent() {
+        if (currentPlaylist.length === 0) return;
+        clearTimeout(playbackTimer);
+
+        const item = currentPlaylist[currentIndex];
+        const nextLayer = (activeLayer === layerA) ? layerB : layerA;
+        nextLayer.innerHTML = '';
+
+        if (item.type === 'video') {
+          const video = document.createElement('video');
+          video.src = item.url;
+          video.autoplay = true;
+          video.muted = true;
+          video.playsInline = true;
+
+          video.onended = () => playNext();
+          video.onerror = () => {
+            log(`Napaka predvajanja videa: ${item.url}`);
+            playbackTimer = setTimeout(playNext, 3000);
+          };
+
+          nextLayer.appendChild(video);
+          video.play().catch(e => log('Video autoplay wait'));
+
+          if (item.duration && item.duration > 0) {
+            playbackTimer = setTimeout(() => {
+              video.pause();
+              playNext();
+            }, item.duration * 1000);
+          }
+          log(`Video ${currentIndex + 1}/${currentPlaylist.length}`);
+        } else {
+          const img = document.createElement('img');
+          img.src = item.url;
+          nextLayer.appendChild(img);
+
+          const dur = Math.max(2, item.duration || 7);
+          log(`Slika ${currentIndex + 1}/${currentPlaylist.length} (${dur}s)`);
+          playbackTimer = setTimeout(playNext, dur * 1000);
+        }
+
+        nextLayer.classList.remove('previous');
+        nextLayer.classList.add('active');
+        activeLayer.classList.remove('active');
+        activeLayer.classList.add('previous');
+
+        const oldVideo = activeLayer.querySelector('video');
+        if (oldVideo) { oldVideo.pause(); oldVideo.currentTime = 0; }
+
+        activeLayer = nextLayer;
+      }
+
+      fetchPlaylist();
+      setInterval(fetchPlaylist, checkIntervalSec * 1000);
+    })();
+  </script>
+</body>
+</html>
