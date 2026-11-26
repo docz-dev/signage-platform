@@ -112,7 +112,11 @@
               <span class="text-[11px] text-slate-400 block mt-1">* Za video pusti 0, da se predvaja celoten posnetek do konca.</span>
             </div>
             <div class="sm:col-span-4">
-              <button type="submit" id="btnUploadSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
+              <div id="uploadProgressContainer" class="hidden w-full bg-slate-200 rounded-full h-2.5 mb-2 overflow-hidden">
+            <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+          </div>
+          <div id="uploadProgressText" class="hidden text-xs text-blue-600 font-semibold text-center mb-2">0% naloženo</div>
+          <button type="submit" id="btnUploadSubmit"  class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2 px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
                 <span>Naloži na TV</span>
               </button>
             </div>
@@ -260,41 +264,72 @@
       }
     }
 
-    async function handleUploadSubmit(e) {
+    function handleUploadSubmit(e) {
       e.preventDefault();
       const fileInput = document.getElementById('fileInput');
       const durInput = document.getElementById('uploadDuration');
       if (!fileInput.files[0]) return alert('Izberi datoteko!');
 
+      const file = fileInput.files[0];
       const formData = new FormData();
-      formData.append('mediaFile', fileInput.files[0]);
+      formData.append('mediaFile', file);
       formData.append('duration', durInput.value);
 
       const btn = document.getElementById('btnUploadSubmit');
-      btn.disabled = true;
-      btn.innerText = 'Prenašam na strežnik...';
+      const progContainer = document.getElementById('uploadProgressContainer');
+      const progBar = document.getElementById('uploadProgressBar');
+      const progText = document.getElementById('uploadProgressText');
 
-      try {
-        const res = await fetch(`/api/upload/${currentScreenId}`, {
-          method: 'POST',
-          body: formData
-        });
-        const result = await res.json();
-        if (result.success) {
-          // Resetiraj obrazec
-          fileInput.value = '';
-          document.getElementById('dropzoneContent').classList.remove('hidden');
-          document.getElementById('selectedFileInfo').classList.add('hidden');
-          await fetchServerScreens();
-        } else {
-          alert('Napaka pri nalaganju: ' + (result.error || 'Neznana napaka'));
+      btn.disabled = true;
+      btn.innerText = 'Prenašam...';
+      progContainer.classList.remove('hidden');
+      progText.classList.remove('hidden');
+      progBar.style.width = '0%';
+      progText.innerText = 'Začenjam prenos...';
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', `/api/upload/${currentScreenId}`, true);
+
+      xhr.upload.onprogress = function(event) {
+        if (event.lengthComputable) {
+          const percent = Math.round((event.loaded / event.total) * 100);
+          progBar.style.width = percent + '%';
+          const loadedMb = (event.loaded / (1024*1024)).toFixed(1);
+          const totalMb = (event.total / (1024*1024)).toFixed(1);
+          progText.innerText = `Nalaganje: ${percent}% (${loadedMb} MB / ${totalMb} MB)`;
         }
-      } catch (err) {
-        alert('Napaka pri povezavi s strežnikom: ' + err.message);
-      } finally {
+      };
+
+      xhr.onload = async function() {
         btn.disabled = false;
         btn.innerText = 'Naloži na TV';
-      }
+        progContainer.classList.add('hidden');
+        progText.classList.add('hidden');
+
+        try {
+          const result = JSON.parse(xhr.responseText);
+          if (xhr.status >= 200 && xhr.status < 300 && result.success) {
+            fileInput.value = '';
+            document.getElementById('dropzoneContent').classList.remove('hidden');
+            document.getElementById('selectedFileInfo').classList.add('hidden');
+            await fetchServerScreens();
+          } else {
+            alert('Napaka: ' + (result.error || 'Nalaganje ni uspelo.'));
+          }
+        } catch(err) {
+          alert('Odgovor strežnika: ' + xhr.responseText);
+        }
+      };
+
+      xhr.onerror = function() {
+        btn.disabled = false;
+        btn.innerText = 'Naloži na TV';
+        progContainer.classList.add('hidden');
+        progText.classList.add('hidden');
+        alert('Prišlo je do omrežne napake. Če je video zelo velik, poskusi z manjšim ali preveri povezavo.');
+      };
+
+      xhr.send(formData);
     }
 
     async function moveItem(index, dir) {

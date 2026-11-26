@@ -5,11 +5,13 @@ const fs = require('fs');
 const cors = require('cors');
 
 const app = express();
-// Render posreduje port prek okoljske spremenljivke PORT
 const PORT = process.env.PORT || 3000;
 
 app.use(cors());
-app.use(express.json());
+
+// Povečamo dovoljeno velikost zahtevkov v Expressu na 500 MB
+app.use(express.json({ limit: '500mb' }));
+app.use(express.urlencoded({ limit: '500mb', extended: true }));
 
 const UPLOADS_DIR = path.join(__dirname, 'uploads');
 const DATA_FILE = path.join(__dirname, 'data.json');
@@ -23,15 +25,7 @@ const initialData = {
       id: "vhod",
       name: "Glavni vhod (Zaslon 1)",
       refreshIntervalSeconds: 15,
-      items: [
-        {
-          id: "item-init-1",
-          type: "image",
-          url: "https://picsum.photos/1920/1080?random=1",
-          filename: "akcija-vzorcna.jpg",
-          duration: 7
-        }
-      ]
+      items: []
     },
     {
       id: "spalnice",
@@ -69,24 +63,26 @@ const storage = multer.diskStorage({
     cb(null, UPLOADS_DIR);
   },
   filename: function (req, file, cb) {
-    const safeName = file.originalname.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9.-]/g, '');
+    const safeName = file.originalname.replace(/\s+/g, '-').replace(/[^a-zA-Z0-9._-]/g, '');
     cb(null, `${Date.now()}-${safeName}`);
   }
 });
+
+// Povečamo omejitev Multerja na 300 MB
 const upload = multer({ 
   storage: storage,
-  limits: { fileSize: 100 * 1024 * 1024 } // Podpora za videe do 100 MB
+  limits: { 
+    fileSize: 300 * 1024 * 1024 // 300 MB
+  }
 });
 
 app.use('/uploads', express.static(UPLOADS_DIR));
 app.use(express.static(PUBLIC_DIR));
 
-// Osnovni root URL avtomatsko usmeri v CMS urejevalnik
 app.get('/', (req, res) => {
   res.redirect('/admin.html');
 });
 
-// API
 app.get('/api/screens', (req, res) => {
   res.json(readData());
 });
@@ -111,35 +107,49 @@ app.post('/api/screens', (req, res) => {
   res.json({ success: true, screens: data.screens });
 });
 
-app.post('/api/upload/:screenId', upload.single('mediaFile'), (req, res) => {
-  const { screenId } = req.params;
-  const duration = parseInt(req.body.duration) || 7;
-  const file = req.file;
+// Nalaganje z lovljenjem specifičnih napak (npr. prevelika datoteka)
+app.post('/api/upload/:screenId', (req, res) => {
+  const uploadSingle = upload.single('mediaFile');
 
-  if (!file) {
-    return res.status(400).json({ error: 'Datoteka ni bila prejeta' });
-  }
+  uploadSingle(req, res, function (err) {
+    if (err instanceof multer.MulterError) {
+      if (err.code === 'LIMIT_FILE_SIZE') {
+        return res.status(413).json({ error: 'Datoteka je prevelika! Omejitev je 300 MB.' });
+      }
+      return res.status(400).json({ error: `Napaka pri nalaganju: ${err.message}` });
+    } else if (err) {
+      return res.status(500).json({ error: `Neznana napaka strežnika: ${err.message}` });
+    }
 
-  const isVideo = file.mimetype.startsWith('video/') || file.originalname.toLowerCase().endsWith('.mp4');
-  const type = isVideo ? 'video' : 'image';
-  const fileUrl = `/uploads/${file.filename}`;
+    const { screenId } = req.params;
+    const duration = parseInt(req.body.duration) || 7;
+    const file = req.file;
 
-  const data = readData();
-  const screen = data.screens.find(s => s.id === screenId);
-  if (!screen) return res.status(404).json({ error: 'Zaslon ne obstaja' });
+    if (!file) {
+      return res.status(400).json({ error: 'Datoteka ni bila prejeta.' });
+    }
 
-  const newItem = {
-    id: 'item-' + Date.now(),
-    type: type,
-    url: fileUrl,
-    filename: file.originalname,
-    duration: isVideo && !req.body.duration ? 0 : duration
-  };
+    const isVideo = file.mimetype.startsWith('video/') || file.originalname.toLowerCase().endsWith('.mp4');
+    const type = isVideo ? 'video' : 'image';
+    const fileUrl = `/uploads/${file.filename}`;
 
-  screen.items.push(newItem);
-  saveData(data);
+    const data = readData();
+    const screen = data.screens.find(s => s.id === screenId);
+    if (!screen) return res.status(404).json({ error: 'Zaslon ne obstaja.' });
 
-  res.json({ success: true, item: newItem, screen: screen });
+    const newItem = {
+      id: 'item-' + Date.now(),
+      type: type,
+      url: fileUrl,
+      filename: file.originalname,
+      duration: isVideo && (!req.body.duration || req.body.duration === '0') ? 0 : duration
+    };
+
+    screen.items.push(newItem);
+    saveData(data);
+
+    res.json({ success: true, item: newItem, screen: screen });
+  });
 });
 
 app.put('/api/screens/:screenId/items', (req, res) => {
@@ -173,6 +183,9 @@ app.get('/api/playlist/:screenId', (req, res) => {
   });
 });
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
 });
+
+// Povečamo timeout strežnika na 5 minut za prenos velikih videoposnetkov
+server.timeout = 300000;
