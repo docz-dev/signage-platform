@@ -83,26 +83,99 @@ app.get('/', (req, res) => {
   res.redirect('/admin.html');
 });
 
+// Pridobi vse zaslone
 app.get('/api/screens', (req, res) => {
   res.json(readData());
 });
 
+// Ustvari nov zaslon
 app.post('/api/screens', (req, res) => {
   const { id, name } = req.body;
-  if (!id || !name) return res.status(400).json({ error: 'Manjka ID ali ime' });
-
-  const data = readData();
-  const cleanId = id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
-  if (data.screens.some(s => s.id === cleanId)) {
-    return res.status(400).json({ error: 'Zaslon že obstaja' });
+  if (!id || !name || typeof id !== 'string' || typeof name !== 'string') {
+    return res.status(400).json({ error: 'Manjka veljaven ID ali ime.' });
   }
 
-  data.screens.push({
+  const cleanId = id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (!cleanId) {
+    return res.status(400).json({ error: 'ID mora vsebovati vsaj eno črko ali številko.' });
+  }
+
+  const data = readData();
+  if (data.screens.some(s => s.id === cleanId)) {
+    return res.status(400).json({ error: 'Zaslon s tem ID-jem že obstaja.' });
+  }
+
+  const newScreen = {
     id: cleanId,
     name: name.trim(),
     refreshIntervalSeconds: 15,
     items: []
-  });
+  };
+
+  data.screens.push(newScreen);
+  saveData(data);
+  res.json({ success: true, screen: newScreen, screens: data.screens });
+});
+
+// Uredi obstoječ zaslon (ime in/ali ID)
+app.put('/api/screens/:screenId', (req, res) => {
+  const { screenId } = req.params;
+  const { id, name } = req.body;
+  if (!id || !name || typeof id !== 'string' || typeof name !== 'string' || !id.trim() || !name.trim()) {
+    return res.status(400).json({ error: 'Vnesi veljavno ime in ID zaslona.' });
+  }
+
+  const cleanId = id.trim().toLowerCase().replace(/[^a-z0-9_-]/g, '');
+  if (!cleanId) {
+    return res.status(400).json({ error: 'ID mora vsebovati vsaj eno črko ali številko.' });
+  }
+
+  const data = readData();
+  const screen = data.screens.find(s => s.id === screenId);
+  if (!screen) {
+    return res.status(404).json({ error: 'Zaslon ne obstaja.' });
+  }
+
+  if (data.screens.some(s => s.id === cleanId && s.id !== screenId)) {
+    return res.status(409).json({ error: 'Zaslon s tem ID-jem že obstaja.' });
+  }
+
+  screen.id = cleanId;
+  screen.name = name.trim();
+  saveData(data);
+  res.json({ success: true, screen: screen, screens: data.screens });
+});
+
+// Izbriši zaslon
+app.delete('/api/screens/:screenId', (req, res) => {
+  const { screenId } = req.params;
+  const data = readData();
+  const screenIndex = data.screens.findIndex(s => s.id === screenId);
+  if (screenIndex === -1) {
+    return res.status(404).json({ error: 'Zaslon ne obstaja.' });
+  }
+
+  if (data.screens.length <= 1) {
+    return res.status(400).json({ error: 'Ni mogoče izbrisati zadnjega TV-zaslona.' });
+  }
+
+  const [removedScreen] = data.screens.splice(screenIndex, 1);
+
+  // Počisti medijske datoteke tega zaslona, če jih ne uporablja noben drug zaslon
+  const stillUsedUrls = new Set(data.screens.flatMap(s => (s.items || []).map(item => item.url)));
+  for (const item of (removedScreen.items || [])) {
+    if (!item.url || stillUsedUrls.has(item.url)) continue;
+    const filename = path.basename(item.url);
+    const filePath = path.join(UPLOADS_DIR, filename);
+    if (path.dirname(filePath) === UPLOADS_DIR && fs.existsSync(filePath)) {
+      try {
+        fs.unlinkSync(filePath);
+      } catch (err) {
+        console.error('Ni bilo mogoče izbrisati datoteke:', err.message);
+      }
+    }
+  }
+
   saveData(data);
   res.json({ success: true, screens: data.screens });
 });
@@ -152,19 +225,21 @@ app.post('/api/upload/:screenId', (req, res) => {
   });
 });
 
+// Posodobi vrstni red ali seznam vsebin določenega zaslona
 app.put('/api/screens/:screenId/items', (req, res) => {
   const { screenId } = req.params;
   const { items } = req.body;
 
   const data = readData();
   const screen = data.screens.find(s => s.id === screenId);
-  if (!screen) return res.status(404).json({ error: 'Zaslon ne obstaja' });
+  if (!screen) return res.status(404).json({ error: 'Zaslon ne obstaja.' });
 
   screen.items = items;
   saveData(data);
   res.json({ success: true, screen: screen });
 });
 
+// Playlist API za predvajalnik na TV-ju
 app.get('/api/playlist/:screenId', (req, res) => {
   const { screenId } = req.params;
   const data = readData();

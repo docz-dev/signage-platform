@@ -3,30 +3,32 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Signage Cloud CMS | Centralni nadzor TV zaslonov</title>
+  <title>Digital Signage CMS - Upravljanje TV zaslonov</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { font-family: 'Inter', sans-serif; }
     .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f5f9; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 3px; }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Navbar -->
-  <header class="bg-slate-900 text-white sticky top-0 z-50 border-b border-slate-800 shadow">
+  <!-- Zgornja navigacija -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between">
       <div class="flex items-center gap-3">
-        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center font-bold text-white shadow text-lg">
+        <div class="w-9 h-9 bg-blue-600 rounded-lg flex items-center justify-center text-white font-bold text-lg shadow-sm">
           📺
         </div>
         <div>
-          <span class="font-bold text-base tracking-wide text-white">Signage Cloud CMS</span>
-          <span class="text-xs text-blue-400 block -mt-0.5">Centralno upravljanje TV zaslonov</span>
+          <h1 class="font-bold text-slate-900 leading-tight">Digital Signage CMS</h1>
+          <p class="text-xs text-slate-500">Upravljanje vsebin na trgovinskih zaslonih</p>
         </div>
       </div>
       <div class="flex items-center gap-3">
-        <span class="text-xs bg-emerald-950 text-emerald-400 border border-emerald-800 px-3 py-1 rounded-full flex items-center gap-1.5 font-medium">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
           <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Strežnik povezan
         </span>
       </div>
@@ -66,7 +68,10 @@
               Povezava za ta TV: <code id="activeScreenUrlDisplay" class="font-mono text-slate-800 bg-slate-100 px-2 py-0.5 rounded">/player.html?screen=...</code>
             </p>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <button onclick="promptEditScreen(currentScreenId)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 transition">
+              Uredi TV
+            </button>
             <button onclick="copyTvUrl()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold px-3 py-2 rounded-lg border border-slate-200 transition">
               Kopiraj URL za TV
             </button>
@@ -98,20 +103,21 @@
             </div>
 
             <!-- Nastavitev trajanja in gumb z merilnikom -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
-              <div class="sm:col-span-8">
-                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1">Trajanje prikaza na TV-ju (sekunde)</label>
-                <input type="number" id="uploadDuration" value="7" min="0" max="300" class="w-full bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
-                <span class="text-[11px] text-slate-400 block mt-1">* Za video pusti 0, da se predvaja celoten posnetek do konca.</span>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-start">
+              <div class="sm:col-span-8 flex flex-col justify-start">
+                <label class="block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1 leading-5">Trajanje prikaza na TV-ju (sekunde)</label>
+                <input type="number" id="uploadDuration" value="7" min="0" max="300" class="w-full h-[40px] bg-white border border-slate-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                <span class="text-[11px] text-slate-400 block mt-1.5">* Za video pusti 0, da se predvaja celoten posnetek do konca.</span>
               </div>
-              <div class="sm:col-span-4">
-                <div id="uploadProgressContainer" class="hidden w-full bg-slate-200 rounded-full h-2.5 mb-2 overflow-hidden">
-                  <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
-                </div>
-                <div id="uploadProgressText" class="hidden text-xs text-blue-600 font-semibold text-center mb-1">0% naloženo</div>
-                <button type="submit" id="btnUploadSubmit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
+              <div class="sm:col-span-4 flex flex-col justify-start">
+                <label class="hidden sm:block text-[11px] font-semibold uppercase tracking-wider text-transparent mb-1 leading-5 select-none pointer-events-none" aria-hidden="true">&nbsp;</label>
+                <button type="submit" id="btnUploadSubmit" class="w-full h-[40px] bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-4 rounded-lg text-sm shadow transition flex items-center justify-center gap-2">
                   <span>Naloži na TV</span>
                 </button>
+                <div id="uploadProgressContainer" class="hidden w-full bg-slate-200 rounded-full h-2.5 mt-2 overflow-hidden">
+                  <div id="uploadProgressBar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-150" style="width: 0%"></div>
+                </div>
+                <div id="uploadProgressText" class="hidden text-xs text-blue-600 font-semibold text-center mt-1">0% naloženo</div>
               </div>
             </div>
           </form>
@@ -139,12 +145,19 @@
     let appState = { screens: [] };
     let currentScreenId = null;
 
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[char]);
+    }
+
     async function fetchServerScreens() {
       try {
         const res = await fetch('/api/screens');
         const data = await res.json();
         appState = data;
-        if (!currentScreenId && appState.screens.length > 0) {
+        const exists = appState.screens.some(s => s.id === currentScreenId);
+        if (!exists && appState.screens.length > 0) {
           currentScreenId = appState.screens[0].id;
         }
         renderNav();
@@ -172,19 +185,51 @@
           renderActiveScreen();
         };
 
-        card.innerHTML = `
-          <div>
-            <div class="font-semibold text-sm text-slate-900">${s.name}</div>
-            <div class="text-xs text-slate-500 font-mono mt-0.5">ID: ${s.id}</div>
-            <div class="flex items-center gap-2 mt-2">
-              <span class="bg-slate-200 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">
-                ${s.items.length} ${s.items.length === 1 ? 'vsebina' : 'vsebin'}
-              </span>
-              <span class="text-[10px] text-slate-400">zanka ~${totalDur}s</span>
-            </div>
-          </div>
-          <span class="w-3 h-3 rounded-full ${s.items.length > 0 ? 'bg-emerald-500' : 'bg-amber-400'}"></span>
-        `;
+        const info = document.createElement('div');
+        info.className = 'min-w-0 flex-1 pr-2';
+        info.innerHTML = `
+          <div class="font-semibold text-sm text-slate-900 break-words">${escapeHtml(s.name)}</div>
+          <div class="text-xs text-slate-500 font-mono mt-0.5">ID: ${escapeHtml(s.id)}</div>
+          <div class="flex items-center gap-2 mt-2">
+            <span class="bg-slate-200 text-slate-700 text-[10px] font-semibold px-2 py-0.5 rounded">
+              ${s.items.length} ${s.items.length === 1 ? 'vsebina' : 'vsebin'}
+            </span>
+            <span class="text-[10px] text-slate-400">zanka ~${totalDur}s</span>
+          </div>`;
+
+        const controls = document.createElement('div');
+        controls.className = 'flex flex-col items-end gap-2 ml-2 shrink-0';
+
+        const status = document.createElement('span');
+        status.className = `w-3 h-3 rounded-full ${s.items.length > 0 ? 'bg-emerald-500' : 'bg-amber-400'}`;
+        status.title = s.items.length > 0 ? 'Vsebuje predvajano vsebino' : 'Brez vsebine';
+
+        const actions = document.createElement('div');
+        actions.className = 'flex items-center gap-1';
+
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.className = 'text-[11px] font-semibold text-blue-700 hover:text-blue-900 px-1.5 py-0.5 rounded hover:bg-blue-100 transition';
+        editButton.textContent = 'Uredi';
+        editButton.title = 'Uredi ime ali ID TV-zaslona';
+        editButton.onclick = (event) => {
+          event.stopPropagation();
+          promptEditScreen(s.id);
+        };
+
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'text-[11px] font-semibold text-red-600 hover:text-red-800 px-1.5 py-0.5 rounded hover:bg-red-50 transition';
+        deleteButton.textContent = 'Izbriši';
+        deleteButton.title = 'Izbriši TV-zaslon';
+        deleteButton.onclick = (event) => {
+          event.stopPropagation();
+          deleteScreen(s.id);
+        };
+
+        actions.append(editButton, deleteButton);
+        controls.append(status, actions);
+        card.append(info, controls);
         container.appendChild(card);
       });
     }
@@ -211,27 +256,23 @@
         row.className = 'p-4 flex items-center justify-between hover:bg-slate-50 transition';
 
         const isVideo = item.type === 'video';
-        const typeBadge = isVideo 
-          ? '<span class="bg-purple-100 text-purple-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Video</span>'
-          : '<span class="bg-blue-100 text-blue-700 font-bold px-2 py-0.5 rounded text-[10px] uppercase">Slika</span>';
-
         const durLabel = (isVideo && (!item.duration || item.duration === 0)) ? 'Celoten video' : `${item.duration}s`;
-        const previewEl = isVideo 
-          ? `<video src="${item.url}" class="w-14 h-9 object-cover rounded border border-slate-200 bg-black"></video>`
-          : `<img src="${item.url}" class="w-14 h-9 object-cover rounded border border-slate-200 bg-slate-100">`;
 
         row.innerHTML = `
           <div class="flex items-center gap-3">
-            <span class="w-6 h-6 flex items-center justify-center rounded-full bg-slate-200 text-slate-600 font-mono text-xs font-semibold">
-              ${index + 1}
-            </span>
-            ${previewEl}
+            <div class="w-12 h-8 bg-slate-900 rounded overflow-hidden flex items-center justify-center shrink-0">
+              ${isVideo 
+                ? '<span class="text-white text-xs font-bold">🎬 MP4</span>' 
+                : `<img src="${item.url}" class="w-full h-full object-cover">`}
+            </div>
             <div>
-              <div class="text-sm font-medium text-slate-900">${item.filename || item.url}</div>
-              <div class="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                ${typeBadge}
-                <span>Trajanje: ${durLabel}</span>
+              <div class="text-sm font-semibold text-slate-800 flex items-center gap-2">
+                <span>${escapeHtml(item.filename || 'Brez imena')}</span>
+                <span class="text-[10px] uppercase font-bold px-1.5 py-0.5 rounded ${isVideo ? 'bg-indigo-100 text-indigo-700' : 'bg-slate-100 text-slate-600'}">
+                  ${item.type}
+                </span>
               </div>
+              <div class="text-xs text-slate-400">Trajanje: <span class="font-medium text-slate-600">${durLabel}</span></div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -247,12 +288,13 @@
     function previewSelectedFile(e) {
       const file = e.target.files[0];
       if (!file) return;
-      document.getElementById('dropzoneContent').classList.add('hidden');
-      const info = document.getElementById('selectedFileInfo');
-      info.classList.remove('hidden');
-      document.getElementById('selectedFileName').innerText = `Izbrana datoteka: ${file.name}`;
 
-      if (file.type.startsWith('video/')) {
+      document.getElementById('dropzoneContent').classList.add('hidden');
+      document.getElementById('selectedFileInfo').classList.remove('hidden');
+      document.getElementById('selectedFileName').innerText = `${file.name} (${(file.size / (1024*1024)).toFixed(1)} MB)`;
+
+      const isVideo = file.type.startsWith('video/') || file.name.toLowerCase().endsWith('.mp4');
+      if (isVideo) {
         document.getElementById('uploadDuration').value = 0;
       } else {
         document.getElementById('uploadDuration').value = 7;
@@ -263,7 +305,7 @@
       e.preventDefault();
       const fileInput = document.getElementById('fileInput');
       const durInput = document.getElementById('uploadDuration');
-      if (!fileInput.files[0]) return alert('Izberi datoteko!');
+      if (!fileInput.files.length) return alert('Izberi datoteko!');
 
       const file = fileInput.files[0];
       const formData = new FormData();
@@ -275,61 +317,59 @@
       const progBar = document.getElementById('uploadProgressBar');
       const progText = document.getElementById('uploadProgressText');
 
-      btn.disabled = true;
-      btn.innerText = 'Prenašam...';
       progContainer.classList.remove('hidden');
       progText.classList.remove('hidden');
-      progBar.style.width = '0%';
-      progText.innerText = 'Začenjam prenos...';
+      btn.disabled = true;
+      btn.classList.add('opacity-50', 'cursor-not-allowed');
+      btn.innerText = 'Prenašam vsebino...';
 
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `/api/upload/${currentScreenId}`, true);
+      xhr.open('POST', `/api/upload/${encodeURIComponent(currentScreenId)}`, true);
 
       xhr.upload.onprogress = function(event) {
         if (event.lengthComputable) {
           const percent = Math.round((event.loaded / event.total) * 100);
           progBar.style.width = percent + '%';
-          const loadedMb = (event.loaded / (1024*1024)).toFixed(1);
-          const totalMb = (event.total / (1024*1024)).toFixed(1);
-          progText.innerText = `Nalaganje: ${percent}% (${loadedMb} MB / ${totalMb} MB)`;
+          progText.innerText = `${percent}% naloženo (${(event.loaded / (1024*1024)).toFixed(1)} MB / ${(event.total / (1024*1024)).toFixed(1)} MB)`;
         }
       };
 
       xhr.onload = async function() {
         btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
         btn.innerText = 'Naloži na TV';
-        progContainer.classList.add('hidden');
-        progText.classList.add('hidden');
 
-        try {
-          const result = JSON.parse(xhr.responseText);
-          if (xhr.status >= 200 && xhr.status < 300 && result.success) {
-            fileInput.value = '';
-            document.getElementById('dropzoneContent').classList.remove('hidden');
-            document.getElementById('selectedFileInfo').classList.add('hidden');
-            await fetchServerScreens();
-          } else {
-            alert('Napaka: ' + (result.error || 'Nalaganje ni uspelo.'));
+        if (xhr.status >= 200 && xhr.status < 300) {
+          fileInput.value = '';
+          document.getElementById('dropzoneContent').classList.remove('hidden');
+          document.getElementById('selectedFileInfo').classList.add('hidden');
+          progContainer.classList.add('hidden');
+          progText.classList.add('hidden');
+          progBar.style.width = '0%';
+          await fetchServerScreens();
+        } else {
+          try {
+            const err = JSON.parse(xhr.responseText);
+            alert(`Napaka pri nalaganju: ${err.error || 'Neznana napaka'}`);
+          } catch(e) {
+            alert(`Napaka pri nalaganju: Strežnik je vrnil kodo ${xhr.status}`);
           }
-        } catch(err) {
-          alert('Odgovor strežnika: ' + xhr.responseText);
         }
       };
 
       xhr.onerror = function() {
         btn.disabled = false;
+        btn.classList.remove('opacity-50', 'cursor-not-allowed');
         btn.innerText = 'Naloži na TV';
-        progContainer.classList.add('hidden');
-        progText.classList.add('hidden');
-        alert('Omrežna napaka pri nalaganju. Preveri povezavo ali velikost datoteke.');
+        alert('Napaka v omrežju med prenosom. Preveri internetno povezavo in velikost datoteke.');
       };
 
       xhr.send(formData);
     }
 
-    async function moveItem(index, dir) {
+    async function moveItem(index, direction) {
       const screen = appState.screens.find(s => s.id === currentScreenId);
-      const target = index + dir;
+      const target = index + direction;
       if (target < 0 || target >= screen.items.length) return;
 
       const tmp = screen.items[index];
@@ -347,7 +387,7 @@
 
     async function syncItemsToServer(screen) {
       try {
-        await fetch(`/api/screens/${screen.id}/items`, {
+        await fetch(`/api/screens/${encodeURIComponent(screen.id)}/items`, {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ items: screen.items })
@@ -361,41 +401,103 @@
 
     async function promptNewScreen() {
       const name = prompt("Vnesi ime novega TV zaslona (npr. 'Oddelek Tekstil'):");
-      if (!name) return;
-      const idRaw = prompt("Vnesi kodo za ta TV (npr. 'tekstil'):");
-      if (!idRaw) return;
+      if (name === null) return;
+      const idRaw = prompt("Vnesi kodo/ID za ta TV (npr. 'tekstil'):");
+      if (idRaw === null) return;
+
+      if (!name.trim() || !idRaw.trim()) {
+        alert('Ime in ID ne smeta biti prazna.');
+        return;
+      }
 
       try {
         const res = await fetch('/api/screens', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ name: name, id: idRaw })
+          body: JSON.stringify({ name: name.trim(), id: idRaw.trim() })
         });
         const result = await res.json();
-        if (result.success) {
-          currentScreenId = idRaw.trim().toLowerCase();
+        if (res.ok && result.success) {
+          currentScreenId = result.screen.id;
           await fetchServerScreens();
         } else {
-          alert(result.error);
+          alert(result.error || 'Napaka pri ustvarjanju zaslona.');
         }
       } catch (e) {
         alert('Napaka: ' + e.message);
       }
     }
 
+    async function promptEditScreen(screenId) {
+      const screen = appState.screens.find(s => s.id === screenId);
+      if (!screen) return;
+
+      const name = prompt('Ime TV-zaslona:', screen.name);
+      if (name === null) return;
+      const id = prompt('ID TV-zaslona (opomba: sprememba ID-ja spremeni spletno povezavo za TV):', screen.id);
+      if (id === null) return;
+
+      if (!name.trim() || !id.trim()) {
+        alert('Ime in ID ne smeta biti prazna.');
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/screens/${encodeURIComponent(screenId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: name.trim(), id: id.trim() })
+        });
+        const result = await res.json();
+        if (!res.ok || !result.success) {
+          throw new Error(result.error || 'Spremembe niso bile shranjene.');
+        }
+        if (currentScreenId === screenId) {
+          currentScreenId = result.screen.id;
+        }
+        await fetchServerScreens();
+      } catch (e) {
+        alert('Napaka pri urejanju TV-zaslona: ' + e.message);
+      }
+    }
+
+    async function deleteScreen(screenId) {
+      const screen = appState.screens.find(s => s.id === screenId);
+      if (!screen) return;
+
+      const warning = screen.items.length
+        ? `\n\nIzbrisani bodo tudi podatki o ${screen.items.length} vsebinah na tem zaslonu.`
+        : '';
+      if (!confirm(`Ali res želiš izbrisati TV-zaslon »${screen.name}« (ID: ${screen.id})?${warning}`)) {
+        return;
+      }
+
+      try {
+        const res = await fetch(`/api/screens/${encodeURIComponent(screenId)}`, {
+          method: 'DELETE'
+        });
+        const result = await res.json();
+        if (!res.ok || !result.success) {
+          throw new Error(result.error || 'Zaslon ni bil izbrisan.');
+        }
+        if (currentScreenId === screenId) {
+          currentScreenId = result.screens[0]?.id || null;
+        }
+        await fetchServerScreens();
+      } catch (e) {
+        alert('Napaka pri brisanju TV-zaslona: ' + e.message);
+      }
+    }
+
     function copyTvUrl() {
       const url = `${window.location.origin}/player.html?screen=${currentScreenId}`;
       navigator.clipboard.writeText(url).then(() => {
-        alert(`Kopiran naslov za ta TV:
-
-${url}
-
-Tega vpiši v brskalnik na televizorju.`);
+        alert(`Kopiran naslov za ta TV:\n\n${url}\n\nTega vpiši v brskalnik na televizorju.`);
       });
     }
 
     function openTvPlayerPreview() {
-      window.open(`/player.html?screen=${currentScreenId}&debug=1`, '_blank');
+      window.open(`/player.html?screen=${encodeURIComponent(currentScreenId)}&debug=1`, '_blank');
     }
 
     fetchServerScreens();
